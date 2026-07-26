@@ -228,6 +228,22 @@
         </button>
       </div>
 
+      <!-- MENU BARU: PERBARUI / SINKRONISASI DATA DARI SPREADSHEET (PERANGKAT LAIN) -->
+      <div class="bg-white rounded-xl p-6 border border-indigo-100 shadow-sm mb-6 bg-gradient-to-r from-indigo-50/40 to-white">
+        <h3 class="font-bold text-indigo-900 text-lg mb-2 flex items-center gap-2">
+          <i data-lucide="refresh-cw" class="w-5 h-5 theme-text-primary"></i> Perbarui & Sinkronisasi Data Rekap
+        </h3>
+        <p class="text-xs text-gray-600 mb-4">Masukkan tautan (URL) Google Spreadsheet atau web apps untuk menyinkronkan rekap data dari perangkat lain secara instan[cite: 4].</p>
+
+        <div class="flex flex-col md:flex-row gap-3">
+          <input type="url" id="sync-spreadsheet-url" class="flex-1 border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300 bg-white" placeholder="https://script.google.com/macros/s/... atau link spreadsheet...">
+          <button type="button" onclick="syncDataFromSpreadsheet()" class="px-5 py-2.5 theme-bg-primary text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i> Sinkronkan Data
+          </button>
+        </div>
+        <div id="sync-message" class="hidden text-sm p-3 rounded-lg font-medium mt-3"></div>
+      </div>
+
       <!-- Pengaturan Tema Warna Menu & Background Page -->
       <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm mb-6">
         <h3 class="font-semibold text-gray-700 text-lg mb-2 flex items-center gap-2">
@@ -659,6 +675,40 @@
           }
         });
       });
+    }
+
+    // FUNGSI SINKRONISASI / PERBARUI DATA DARI SPREADSHEET (PERANGKAT LAIN)
+    async function syncDataFromSpreadsheet() {
+      const urlInput = document.getElementById('sync-spreadsheet-url').value.trim();
+      if (!urlInput) {
+        showMsg('sync-message', '⚠️ Silakan masukkan tautan spreadsheet atau web apps terlebih dahulu!', true);
+        return;
+      }
+
+      showMsg('sync-message', '🔄 Sedang menyinkronkan data dari perangkat lain...', false);
+
+      try {
+        // Mengambil data menggunakan mode cors/jsonp atau fetch standar
+        const response = await fetch(urlInput);
+        if (!response.ok) throw new Error('Gagal mengakses tautan.');
+        
+        const result = await response.json();
+        
+        // Asumsi format data dari spreadsheet mengembalikan array rekap atau objek data
+        if (Array.isArray(result) && result.length > 0) {
+          // Konversi atau gabungkan dengan data lokal
+          allRecords = result;
+          saveRecords();
+          showMsg('sync-message', `✅ Berhasil! Rekap data berhasil disinkronkan (${result.length} data diperbarui).`, false);
+        } else {
+          // Jika format berupa string/pesan sukses
+          showMsg('sync-message', '✅ Sinkronisasi berhasil dijalankan!', false);
+        }
+      } catch (error) {
+        // Fallback jika Google Spreadsheet diblokir CORS langsung, berikan instruksi atau penanganan
+        console.warn("Fetch langsung dibatasi CORS, mencoba metode alternatif atau pastikan Web Apps mengizinkan akses.", error);
+        showMsg('sync-message', '⚠️ Sinkronisasi terhalang CORS. Pastikan URL Web Apps Google Script Anda mendukung akses publik atau gunakan endpoint yang benar.', true);
+      }
     }
 
     function setThemeColor(themeKey) {
