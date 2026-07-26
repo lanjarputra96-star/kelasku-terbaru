@@ -131,7 +131,6 @@
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
             <h3 class="font-semibold text-gray-700 text-lg">Pemindai Barcode / QR Code</h3>
             <div class="flex items-center gap-2">
-              <!-- Pilihan Kamera (Default Diubah ke Kamera Belakang/Environment) -->
               <select id="camera-source-select" class="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none bg-gray-50 font-medium text-gray-700">
                 <option value="user">Kamera Depan (Selfie)</option>
                 <option value="environment" selected>Kamera Belakang (Utama)</option>
@@ -202,7 +201,6 @@
         <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm flex flex-col">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
             <h3 class="font-semibold text-gray-700 text-lg">Pemindai Barcode / QR Code Siswa</h3>
-            <!-- Pilihan Kamera Karakter (Default Diubah ke Kamera Belakang/Environment) -->
             <select id="char-camera-source-select" class="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none bg-gray-50 font-medium text-gray-700">
               <option value="user">Kamera Depan (Selfie)</option>
               <option value="environment" selected>Kamera Belakang (Utama)</option>
@@ -855,7 +853,7 @@
       saveRecords();
 
       // --- KODE PENGHUBUNG KE GOOGLE SHEETS OTOMATIS ---
-      const urlWebApps = "https://script.google.com/macros/s/AKfycbyWB55aDhIFyVz2dI-sGoSsKHmtX8wicjaAaQrckddJwgURTm0UUejCgcIU1U1YGIXB5Q/exec"; 
+      const urlWebApps = "https://script.google.com/macros/s/AKfycbxO37bLWaHGu_7OTFUD8gfDNyzWBDSx3KLgGqOHl5x62NrEYUlH0e9y7LTK-J4SRH7V/exec"; 
       
       const dataKirim = {
           nama: student,
@@ -901,7 +899,6 @@
             lastScannedTime = now;
             addRecord(matched, 'absensi', 'Hadir', 0, 'Scan Barcode Kamera');
             
-            // Munculkan pop-up notifikasi besar di layar mobile
             showBigNotification(matched, 'HADIR (Scan Kamera)');
             showMsg('absensi-result-message', `🎯 [OTOMATIS] Presensi HADIR untuk ${matched} berhasil disimpan!`, false);
           } else {
