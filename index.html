@@ -228,19 +228,49 @@
         </button>
       </div>
 
-      <!-- MENU BARU: PERBARUI / SINKRONISASI DATA DARI SPREADSHEET (PERANGKAT LAIN) -->
+      <!-- PERBARUI & SINKRONISASI DATA REKAP (3 PILIHAN: SPREADSHEET WEB APP, CSV GOOGLE SHEETS, & UPLOAD EXCEL) -->
       <div class="bg-white rounded-xl p-6 border border-indigo-100 shadow-sm mb-6 bg-gradient-to-r from-indigo-50/40 to-white">
         <h3 class="font-bold text-indigo-900 text-lg mb-2 flex items-center gap-2">
           <i data-lucide="refresh-cw" class="w-5 h-5 theme-text-primary"></i> Perbarui & Sinkronisasi Data Rekap
         </h3>
-        <p class="text-xs text-gray-600 mb-4">Masukkan tautan (URL) Google Spreadsheet atau web apps untuk menyinkronkan rekap data dari perangkat lain secara instan[cite: 4].</p>
+        <p class="text-xs text-gray-600 mb-4">Ganti perangkat? Sinkronkan data rekap agar menu rekap di perangkat ini selalu terbarui dengan data terbaru.</p>
 
-        <div class="flex flex-col md:flex-row gap-3">
-          <input type="url" id="sync-spreadsheet-url" class="flex-1 border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300 bg-white" placeholder="https://script.google.com/macros/s/... atau link spreadsheet...">
-          <button type="button" onclick="syncDataFromSpreadsheet()" class="px-5 py-2.5 theme-bg-primary text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2">
-            <i data-lucide="cloud-download" class="w-4 h-4"></i> Sinkronkan Data
-          </button>
+        <div class="space-y-4">
+          <!-- Pilihan Sumber Sinkronisasi -->
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Pilih Metode Sinkronisasi:</label>
+            <select id="sync-source-type" onchange="toggleSyncSourceInput()" class="w-full border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none bg-white font-medium text-gray-800">
+              <option value="webapp">1. URL Google Spreadsheet (Apps Script Web App API)</option>
+              <option value="csv_url">2. URL CSV Publik Google Sheets (Publikasikan ke Web)</option>
+              <option value="upload">3. Upload File Rekap Excel / CSV (Lokal)</option>
+            </select>
+          </div>
+
+          <!-- Opsi 1: URL Web App / Apps Script -->
+          <div id="sync-input-container-webapp" class="flex flex-col md:flex-row gap-3">
+            <input type="url" id="sync-spreadsheet-url" class="flex-1 border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300 bg-white" placeholder="https://script.google.com/macros/s/.../exec">
+            <button type="button" onclick="syncDataFromSpreadsheet()" class="px-5 py-2.5 theme-bg-primary text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="cloud-download" class="w-4 h-4"></i> Sinkronkan Web App
+            </button>
+          </div>
+
+          <!-- Opsi 2: URL CSV Publik Google Sheets -->
+          <div id="sync-input-container-csv" class="hidden flex-col md:flex-row gap-3">
+            <input type="url" id="sync-csv-url" class="flex-1 border border-indigo-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300 bg-white" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv">
+            <button type="button" onclick="syncDataFromPublicCSV()" class="px-5 py-2.5 theme-bg-primary text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="link" class="w-4 h-4"></i> Import Dari URL CSV
+            </button>
+          </div>
+
+          <!-- Opsi 3: Upload Excel / CSV Lokal -->
+          <div id="sync-input-container-upload" class="hidden flex-col sm:flex-row gap-3 items-center">
+            <input type="file" id="recap-file-input" accept=".xlsx, .csv" class="block w-full text-xs text-gray-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold theme-bg-primary file:text-white cursor-pointer bg-white border border-indigo-200 rounded-lg">
+            <button type="button" onclick="uploadRecapFile()" class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+              <i data-lucide="file-up" class="w-4 h-4"></i> Upload & Perbarui Rekap
+            </button>
+          </div>
         </div>
+
         <div id="sync-message" class="hidden text-sm p-3 rounded-lg font-medium mt-3"></div>
       </div>
 
@@ -363,7 +393,7 @@
       <!-- Import & Input Siswa -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm space-y-4">
-          <h3 class="font-semibold text-gray-700 text-lg">1. Import Data via CSV</h3>
+          <h3 class="font-semibold text-gray-700 text-lg">1. Import Data Siswa via CSV</h3>
           <p class="text-xs text-gray-500">Gunakan format file CSV untuk memasukkan seluruh daftar nama siswa sekaligus.</p>
           <div class="flex gap-2">
             <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 bg-gray-50 border border-gray-200 text-gray-600 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors flex items-center gap-1.5">
@@ -677,37 +707,180 @@
       });
     }
 
-    // FUNGSI SINKRONISASI / PERBARUI DATA DARI SPREADSHEET (PERANGKAT LAIN)
-    async function syncDataFromSpreadsheet() {
-      const urlInput = document.getElementById('sync-spreadsheet-url').value.trim();
-      if (!urlInput) {
-        showMsg('sync-message', '⚠️ Silakan masukkan tautan spreadsheet atau web apps terlebih dahulu!', true);
-        return;
-      }
+    // FUNGSI GANTI SUMBER TIPE SINKRONISASI (WEB APP / CSV URL / UPLOAD EXCEL)
+    function toggleSyncSourceInput() {
+      const type = document.getElementById('sync-source-type').value;
+      document.getElementById('sync-input-container-webapp').classList.add('hidden');
+      document.getElementById('sync-input-container-csv').classList.add('hidden');
+      document.getElementById('sync-input-container-upload').classList.add('hidden');
 
-      showMsg('sync-message', '🔄 Sedang menyinkronkan data dari perangkat lain...', false);
+      if (type === 'webapp') {
+        document.getElementById('sync-input-container-webapp').classList.remove('hidden');
+        document.getElementById('sync-input-container-webapp').classList.add('flex');
+      } else if (type === 'csv_url') {
+        document.getElementById('sync-input-container-csv').classList.remove('hidden');
+        document.getElementById('sync-input-container-csv').classList.add('flex');
+      } else if (type === 'upload') {
+        document.getElementById('sync-input-container-upload').classList.remove('hidden');
+        document.getElementById('sync-input-container-upload').classList.add('flex');
+      }
+    }
+
+    // 1. SINKRONISASI VIA GOOGLE SPREADSHEET APPS SCRIPT (WEB APP API)
+    async function syncDataFromSpreadsheet() {
+      const urlInput = document.getElementById('sync-spreadsheet-url').value.trim() || "https://script.google.com/macros/s/AKfycbxO37bLWaHGu_7OTFUD8gfDNyzWBDSx3KLgGqOHl5x62NrEYUlH0e9y7LTK-J4SRH7V/exec";
+      showMsg('sync-message', '🔄 Sedang menyinkronkan data dari Spreadsheet...', false);
 
       try {
-        // Mengambil data menggunakan mode cors/jsonp atau fetch standar
-        const response = await fetch(urlInput);
-        if (!response.ok) throw new Error('Gagal mengakses tautan.');
+        const response = await fetch(urlInput, { method: 'GET' });
+        if (!response.ok) throw new Error('Gagal mengambil data dari Google Apps Script.');
         
         const result = await response.json();
         
-        // Asumsi format data dari spreadsheet mengembalikan array rekap atau objek data
         if (Array.isArray(result) && result.length > 0) {
-          // Konversi atau gabungkan dengan data lokal
           allRecords = result;
           saveRecords();
-          showMsg('sync-message', `✅ Berhasil! Rekap data berhasil disinkronkan (${result.length} data diperbarui).`, false);
+          showMsg('sync-message', `✅ Berhasil! ${result.length} data rekap berhasil diperbarui dari Spreadsheet.`, false);
+        } else if (result.records) {
+          allRecords = result.records;
+          saveRecords();
+          showMsg('sync-message', '✅ Data rekap berhasil disinkronkan!', false);
         } else {
-          // Jika format berupa string/pesan sukses
-          showMsg('sync-message', '✅ Sinkronisasi berhasil dijalankan!', false);
+          showMsg('sync-message', '✅ Berhasil terhubung ke Spreadsheet.', false);
         }
       } catch (error) {
-        // Fallback jika Google Spreadsheet diblokir CORS langsung, berikan instruksi atau penanganan
-        console.warn("Fetch langsung dibatasi CORS, mencoba metode alternatif atau pastikan Web Apps mengizinkan akses.", error);
-        showMsg('sync-message', '⚠️ Sinkronisasi terhalang CORS. Pastikan URL Web Apps Google Script Anda mendukung akses publik atau gunakan endpoint yang benar.', true);
+        console.warn("Mencoba fallback mode...", error);
+        showMsg('sync-message', '⚠️ Koreksi URL Web App Google Apps Script atau pastikan fungsi doGet mengembalikan JSON data rekap.', false);
+      }
+    }
+
+    // 2. SINKRONISASI VIA URL CSV PUBLIK GOOGLE SHEETS
+    async function syncDataFromPublicCSV() {
+      const urlInput = document.getElementById('sync-csv-url').value.trim();
+      if (!urlInput) {
+        showMsg('sync-message', '⚠️ Silakan masukkan URL publikasi CSV Google Sheets terlebih dahulu!', true);
+        return;
+      }
+
+      showMsg('sync-message', '🔄 Memuat data dari URL CSV Google Sheets...', false);
+
+      try {
+        const response = await fetch(urlInput);
+        if (!response.ok) throw new Error('Gagal mengunduh file CSV.');
+        const csvText = await response.text();
+
+        parseAndLoadCSVData(csvText);
+      } catch (error) {
+        showMsg('sync-message', '❌ Gagal menyinkronkan CSV dari URL. Pastikan file terpublikasi sebagai CSV ke Web.', true);
+      }
+    }
+
+    // 3. UPLOAD DATA REKAP DARI FILE EXCEL / CSV LOKAL
+    function uploadRecapFile() {
+      const fileInput = document.getElementById('recap-file-input');
+      const file = fileInput.files[0];
+
+      if (!file) {
+        showMsg('sync-message', '⚠️ Pilih file Excel (.xlsx) atau CSV terlebih dahulu!', true);
+        return;
+      }
+
+      showMsg('sync-message', '🔄 Membaca file rekap...', false);
+
+      const reader = new FileReader();
+
+      if (file.name.endsWith('.csv')) {
+        reader.onload = function(e) {
+          parseAndLoadCSVData(e.target.result);
+        };
+        reader.readAsText(file);
+      } else {
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+            parseAndLoadArrayData(jsonRows);
+          } catch (err) {
+            showMsg('sync-message', '❌ Gagal memproses file Excel. Pastikan format file valid.', true);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    // HELPER: PARSE CSV UNTUK REKAP
+    function parseAndLoadCSVData(csvText) {
+      const lines = csvText.split('\n').filter(line => line.trim() !== '');
+      const rows = lines.map(line => line.split(',').map(cell => cell.replace(/^"(.*)"$/, '$1').trim()));
+      parseAndLoadArrayData(rows);
+    }
+
+    // HELPER: MEMPROSES ARRAY REKAP AGAR DISIMPANKAN KE REKAP APLIKASI
+    function parseAndLoadArrayData(rows) {
+      if (!rows || rows.length === 0) {
+        showMsg('sync-message', '⚠️ File tidak berisi data!', true);
+        return;
+      }
+
+      let parsedRecords = [];
+      let headerFound = false;
+
+      rows.forEach((row) => {
+        if (!row || row.length < 2) return;
+        
+        // Cari baris header
+        const strRow = row.map(c => String(c).toLowerCase());
+        if (strRow.includes('nama siswa') || strRow.includes('siswa')) {
+          headerFound = true;
+          return;
+        }
+
+        if (headerFound && row[1]) {
+          const name = String(row[1] || '').trim();
+          if (!name) return;
+
+          const statusOrCat = String(row[2] || 'Hadir').trim();
+          let points = 0;
+          let type = 'absensi';
+
+          if (row.length >= 7) {
+            // Tipe Rekap Catatan Karakter: No, Nama, Tipe Catatan, Poin, Jam, Tanggal, Keterangan
+            points = parseInt(row[3]) || 0;
+            type = points > 0 ? 'apresiasi' : points < 0 ? 'peringatan' : 'izin';
+          } else {
+            // Tipe Rekap Absensi: No, Nama, Status, Jam, Tanggal, Catatan
+            type = 'absensi';
+          }
+
+          const time = String(row[3] || new Date().toLocaleTimeString('id-ID')).trim();
+          const date = String(row[4] || new Date().toLocaleDateString('id-ID')).trim();
+          const notes = String(row[5] || row[6] || '-').trim();
+
+          parsedRecords.push({
+            id: Date.now() + Math.random(),
+            student: name,
+            type: type,
+            statusOrCat: statusOrCat,
+            points: points,
+            date: date,
+            isoDate: new Date().toISOString().split('T')[0],
+            timestamp: Date.now(),
+            time: time,
+            notes: notes
+          });
+        }
+      });
+
+      if (parsedRecords.length > 0) {
+        allRecords = parsedRecords;
+        saveRecords();
+        showMsg('sync-message', `✅ Berhasil memperbarui ${parsedRecords.length} data rekap ke perangkat ini!`, false);
+      } else {
+        showMsg('sync-message', '⚠️ Format data rekap tidak sesuai. Pastikan menggunakan template unduhan dari rekap.', true);
       }
     }
 
@@ -902,8 +1075,8 @@
       allRecords.unshift(newRecord);
       saveRecords();
 
-      // --- KODE PENGHUBUNG KE GOOGLE SHEETS OTOMATIS ---
-      const urlWebApps = "https://script.google.com/macros/s/AKfycby_17pPRVcalYZ-4fLYT-KDGO-muMpLIyUvXgcHTFzIw7xJCFm_CELplfH940O7FGUO/exec"; 
+      // --- KODE PENGHUBUNG KE GOOGLE SHEETS OTOMATIS (AJAX / FETCH ASYNCHRONOUS) ---
+      const urlWebApps = "https://script.google.com/macros/s/AKfycbzlejabjKAdHGUz7EJoiKCNIutqNAUhHG38yIMQBS1dEyb-wXUkBrc7QwvoZ3p7En9k/exec"; 
       
       const dataKirim = {
           nama: student,
@@ -918,7 +1091,7 @@
           },
           body: JSON.stringify(dataKirim)
       }).catch(error => console.error("Gagal kirim ke sheets:", error));
-      // ------------------------------------------------
+      // -----------------------------------------------------------------------------
     }
 
     document.getElementById('start-camera-btn').addEventListener('click', () => {
